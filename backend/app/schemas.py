@@ -45,3 +45,9 @@ class TreinoOut(TreinoBase):
     atividade_id: int
     class Config:
         orm_mode = True
+
+
+# ---------- LOGIN ----------
+class Login(BaseModel):
+    email: str
+    senha: str
