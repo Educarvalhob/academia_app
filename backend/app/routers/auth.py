@@ -46,6 +46,7 @@ def login(
     )
 
     return {
-        "access_token": access_token,
-        "token_type": "bearer"
+    "access_token": access_token,
+    "token_type": "bearer",
+    "tipo": usuario.tipo
     }

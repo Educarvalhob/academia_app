@@ -16,12 +16,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     setState(() => _loading = true);
-    final auth = AuthService();
-    final token = await auth.login(_userController.text, _passController.text);
+
+    final result = await AuthService()
+        .login(_userController.text, _passController.text);
+
     setState(() => _loading = false);
 
-    if (token != null) {
-      Navigator.pushReplacementNamed(context, '/home');
+    if (result != null) {
+      if (result.tipo == 'instrutor') {
+        Navigator.pushReplacementNamed(context, '/home_instrutor');
+      } else {
+        Navigator.pushReplacementNamed(context, '/home_aluno');
+      }
     } else {
       setState(() => _error = "Usuário ou senha inválidos");
     }
