@@ -1,39 +1,51 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from jose import JWTError, jwt
-from passlib.context import CryptContext
+from jose import jwt
 
-from .. import schemas, models, database
+from ..database import get_db
+from ..models import Usuario
+from ..security import verify_password
 
-router = APIRouter(prefix="/auth", tags=["Autenticação"])
+router = APIRouter(
+    prefix="/auth",
+    tags=["Autenticação"]
+)
 
 # Configurações do JWT
-SECRET_KEY = "secret123"  # ⚠️ troque isso em produção
+SECRET_KEY = "secret123"  # troque em produção
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def verificar_senha(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
-
-def criar_token(dados: dict):
-    to_encode = dados.copy()
+def criar_token_acesso(data: dict):
+    to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
 @router.post("/login")
-def login(request: schemas.Login, db: Session = Depends(database.get_db)):
-    usuario = db.query(models.Usuario).filter(models.Usuario.email == request.email).first()
+def login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db)
+):
+    usuario = db.query(Usuario).filter(
+        Usuario.email == form_data.username
+    ).first()
 
-    if not usuario:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado")
+    if not usuario or not verify_password(form_data.password, usuario.senha):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha inválidos"
+        )
 
-    if not verificar_senha(request.senha, usuario.senha):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Senha incorreta")
+    access_token = criar_token_acesso(
+        data={"sub": usuario.email}
+    )
 
-    token = criar_token({"sub": usuario.email})
-    return {"access_token": token, "token_type": "bearer"}
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }

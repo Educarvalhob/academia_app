@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
+from .security import hash_password
 from . import models, schemas
 
 # Criar contexto para hash de senha (maneira recomendada pelo FastAPI)
@@ -8,23 +9,14 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # ---------- USUÁRIOS ----------
 def criar_usuario(db: Session, usuario: schemas.UsuarioCreate):
-    # Garante que a senha é string
-    senha = str(usuario.senha)
+    senha_hash = hash_password(usuario.senha)
 
-    # Garante o limite máximo de 72 bytes do bcrypt
-    senha_limpa = senha.encode("utf-8")[:72].decode("utf-8", errors="ignore")
-
-    # Gera o hash da senha de forma segura
-    senha_hash = pwd_context.hash(senha_limpa)
-
-    # Cria o usuário no banco
     db_usuario = models.Usuario(
         nome=usuario.nome,
         email=usuario.email,
         senha=senha_hash,
         tipo=usuario.tipo
     )
-
     db.add(db_usuario)
     db.commit()
     db.refresh(db_usuario)
