@@ -1,52 +1,41 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
-from jose import jwt
 
-from ..database import get_db
-from ..models import Usuario
-from ..security import verify_password
+from .. import schemas
+from ..auth import UsuarioLogado, autenticar_usuario, criar_token
+from ..database import DbSession
+from .usuarios import criar_usuario_no_banco
 
-router = APIRouter(
-    prefix="/auth",
-    tags=["Autenticação"]
-)
-
-# Configurações do JWT
-SECRET_KEY = "secret123"  # troque em produção
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
 
-def criar_token_acesso(data: dict):
-    to_encode = data.copy()
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-
-
-@router.post("/login")
-def login(
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(get_db)
-):
-    usuario = db.query(Usuario).filter(
-        Usuario.email == form_data.username
-    ).first()
-
-    if not usuario or not verify_password(form_data.password, usuario.senha):
+@router.post("/login", response_model=schemas.TokenOut)
+def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession):
+    """Login com e-mail no campo `username` (padrão OAuth2 do Swagger)."""
+    usuario = autenticar_usuario(db, form_data.username, form_data.password)
+    if usuario is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário ou senha inválidos"
+            detail="E-mail ou senha inválidos.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-
-    access_token = criar_token_acesso(
-        data={"sub": usuario.email}
+    return schemas.TokenOut(
+        access_token=criar_token(usuario),
+        id=usuario.id,
+        nome=usuario.nome,
+        tipo=usuario.tipo,
     )
 
-    return {
-    "access_token": access_token,
-    "token_type": "bearer",
-    "tipo": usuario.tipo
-    }
+
+@router.post("/registro", response_model=schemas.UsuarioOut, status_code=status.HTTP_201_CREATED)
+def registro(dados: schemas.RegistroIn, db: DbSession):
+    """Cadastro público. Sempre cria um aluno."""
+    return criar_usuario_no_banco(db, dados, tipo="aluno")
+
+
+@router.get("/me", response_model=schemas.UsuarioOut)
+def usuario_logado(usuario: UsuarioLogado):
+    """Dados do usuário dono do token (usado pelo app para validar a sessão)."""
+    return usuario

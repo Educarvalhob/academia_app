@@ -1,2 +1,125 @@
-# academia_app
-Projeto voltado para o desenvolvimento de um aplicativo para gerenciamento de aulas e treinos de uma academia
+# Academia API (backend)
+
+API em FastAPI + SQLite para o Academia App: login JWT, dois perfis (`aluno` e `colaborador`), treinos com exercícios e calendário de aulas.
+
+## Como rodar
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env   # depois troque a SECRET_KEY
+python seed.py           # APAGA e recria o banco com dados de demonstração
+                         # (python seed.py --se-vazio só popula se não houver usuários)
+uvicorn app.main:app --reload --host 0.0.0.0
+```
+
+Documentação interativa: http://127.0.0.1:8000/docs. Use o botão **Authorize** com o e-mail no campo `username`.
+
+## Variáveis de ambiente (`.env`)
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `SECRET_KEY` | chave de desenvolvimento (com aviso) | assinatura dos tokens JWT |
+| `DATABASE_URL` | `sqlite:///./academia.db` | banco de dados; aceita `postgres://...` ou `postgresql://...` (driver psycopg 3) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | validade do token |
+| `CORS_ORIGINS` | vazio = só `localhost`/`127.0.0.1` | origens do navegador liberadas, separadas por vírgula |
+| `AMBIENTE` | `desenvolvimento` | com `producao`, a API não sobe com chave fraca (menos de 32 caracteres) nem com `CORS_ORIGINS=*` |
+
+## Testes e qualidade
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest           # 11 testes da API, num banco temporário (não toca no academia.db)
+python -m ruff check .     # lint
+python -m ruff format .    # formatação
+```
+
+Os testes cobrem:
+- login: token com `sub`, perfil e validade de 60 min;
+- senha errada;
+- cadastro público, que sempre cria aluno;
+- e-mail repetido;
+- token ausente, inválido ou vencido;
+- aluno barrado nas rotas de colaborador;
+- aluno vendo só os próprios treinos;
+- treino só para aluno existente;
+- edição e exclusão só pelo autor;
+- as mesmas regras nas aulas;
+- filtro de datas;
+- CORS.
+
+O roteiro de teste manual do app fica em [`../docs/roteiro-teste-manual.md`](../docs/roteiro-teste-manual.md).
+
+## Segurança
+
+- Senhas guardadas com bcrypt; a resposta da API nunca traz o hash.
+- Token JWT assinado com `SECRET_KEY` (só no `.env`, fora do git), válido por 60 minutos. Com o token vencido a API responde 401 e o app volta para o login.
+- Senha de 6 a 72 caracteres (72 é o limite do bcrypt).
+- Perfil checado no servidor em cada rota, não só escondido no app.
+- CORS fechado por padrão; em produção, liste as origens em `CORS_ORIGINS`.
+- Fora do escopo (corte do plano): limite de tentativas de login.
+
+## Contas de demonstração (criadas pelo `seed.py`)
+
+Senha de todas: `senha123`
+
+| Perfil | E-mail |
+|---|---|
+| Colaborador | carla@academia.com |
+| Aluno | ana@academia.com, bruno@academia.com, diego@academia.com |
+
+## Modelo de dados
+
+- `usuarios`: id, nome, email (único), senha_hash, tipo (`aluno` ou `colaborador`), criado_em
+- `treinos`: id, nome, descricao, aluno_id, colaborador_id, criado_em
+- `exercicios`: id, treino_id, nome, series, repeticoes (texto, ex. "8-12"), descanso (texto), ordem. Removidos junto com o treino.
+- `aulas`: id, nome, descricao, categoria, data_hora, duracao_min, local, vagas, instrutor_id
+
+Não há migrations (Alembic ficou fora do escopo): o banco é criado com `create_all`. Se o modelo mudar, rode `python seed.py` de novo (apaga e recria tudo).
+
+## Endpoints
+
+| Rota | Aluno | Colaborador |
+|---|---|---|
+| `POST /auth/login` (form: `username`, `password`) | público | público |
+| `POST /auth/registro` | público, sempre cria aluno | público, sempre cria aluno |
+| `GET /auth/me` | sim | sim |
+| `GET /usuarios?tipo=aluno` | 403 | lista usuários |
+| `POST /usuarios` | 403 | cria aluno ou colaborador |
+| `GET /treinos/meus` | seus treinos | 403 |
+| `GET /treinos?aluno_id=` | 403 | todos os treinos, filtro opcional |
+| `GET /treinos/{id}` | só o próprio | qualquer um |
+| `POST /treinos` | 403 | cria (com lista de exercícios) |
+| `PUT /treinos/{id}`, `DELETE /treinos/{id}` | 403 | só os que criou |
+| `GET /aulas?de=AAAA-MM-DD&ate=AAAA-MM-DD` | sim | sim |
+| `GET /aulas/{id}` | sim | sim |
+| `POST /aulas` | 403 | cria (instrutor = usuário logado) |
+| `PUT /aulas/{id}`, `DELETE /aulas/{id}` | 403 | só as que é instrutor |
+
+### Erros
+
+| Código | Quando |
+|---|---|
+| 401 | sem token, token inválido ou expirado, login errado |
+| 403 | perfil sem permissão, ou alterar treino/aula de outro colaborador |
+| 404 | treino, aula ou aluno não encontrado |
+| 409 | e-mail já cadastrado |
+| 422 | dados inválidos (senha com menos de 6 caracteres, vagas menor que 1, período invertido, etc.) |
+
+### Exemplo: criar treino
+
+```json
+POST /treinos
+{
+  "nome": "Treino A",
+  "descricao": "Superiores",
+  "aluno_id": 2,
+  "exercicios": [
+    {"nome": "Supino reto", "series": 4, "repeticoes": "8-12", "descanso": "90s"}
+  ]
+}
+```
+
+A resposta traz `aluno_nome`, `colaborador_nome` e os exercícios em ordem, para o app não precisar de outra chamada.

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
+import 'package:provider/provider.dart';
+
+import '../controllers/auth_controller.dart';
+import '../core/api_client.dart';
+import '../core/app_theme.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -9,51 +14,161 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _userController = TextEditingController();
-  final _passController = TextEditingController();
-  bool _loading = false;
-  String? _error;
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _senha = TextEditingController();
+  bool _enviando = false;
+  String? _erro;
 
-  Future<void> _login() async {
-    setState(() => _loading = true);
+  @override
+  void dispose() {
+    _email.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
 
-    final result = await AuthService()
-        .login(_userController.text, _passController.text);
-
-    setState(() => _loading = false);
-
-    if (result != null) {
-      if (result.tipo == 'instrutor') {
-        Navigator.pushReplacementNamed(context, '/home_instrutor');
-      } else {
-        Navigator.pushReplacementNamed(context, '/home_aluno');
-      }
-    } else {
-      setState(() => _error = "Usuário ou senha inválidos");
+  Future<void> _entrar() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _enviando = true;
+      _erro = null;
+    });
+    try {
+      // Ao logar, o AuthGate troca esta tela pela área logada.
+      await context.read<AuthController>().login(_email.text, _senha.text);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final aviso = context.select<AuthController, String?>((c) => c.aviso);
+    final mensagem = _erro ?? aviso;
+
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(controller: _userController, decoration: const InputDecoration(labelText: "Usuário")),
-            const SizedBox(height: 12),
-            TextField(controller: _passController, obscureText: true, decoration: const InputDecoration(labelText: "Senha")),
-            const SizedBox(height: 24),
-            _loading
-                ? const CircularProgressIndicator()
-                : ElevatedButton(onPressed: _login, child: const Text("Entrar")),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
-            ]
-          ],
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFEFF6FF), AppTheme.indigo100],
+          ),
         ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _Logo(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Meu Treino',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Entre com sua conta para continuar',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.cinzaTexto),
+                        ),
+                        const SizedBox(height: 24),
+                        TextFormField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.email],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'E-mail',
+                          ),
+                          validator: (v) {
+                            final valor = v?.trim() ?? '';
+                            if (valor.isEmpty) return 'Informe o e-mail.';
+                            if (!valor.contains('@')) return 'E-mail inválido.';
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _senha,
+                          obscureText: true,
+                          autofillHints: const [AutofillHints.password],
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _enviando ? null : _entrar(),
+                          decoration: const InputDecoration(labelText: 'Senha'),
+                          validator: (v) => (v == null || v.isEmpty)
+                              ? 'Informe a senha.'
+                              : null,
+                        ),
+                        if (mensagem != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            mensagem,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        ElevatedButton(
+                          onPressed: _enviando ? null : _entrar,
+                          child: _enviando
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Entrar'),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
+                            ),
+                          ),
+                          child: const Text('Não tem uma conta? Cadastre-se'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: const BoxDecoration(
+          color: AppTheme.indigo600,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.fitness_center, color: Colors.white, size: 32),
       ),
     );
   }

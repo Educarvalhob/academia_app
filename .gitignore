@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Backup local das telas Flutter antigas (fase 2)
+_backup_flutter_antigo/
+
+# Segredos e banco local
+.env
+*.db
+*.db.bak
+
+# Cópias do APK e do banco geradas por scripts/gerar-apk.ps1
+entrega/

@@ -1,40 +1,35 @@
-// lib/services/treino_service.dart
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../core/api.dart';
+import '../core/api_client.dart';
 import '../models/treino.dart';
 
 class TreinoService {
-  final String _endpoint = "$apiBaseUrl/treinos/";
+  TreinoService(this._api);
 
-  Future<List<Treino>> listarTreinos() async {
-    final response = await http.get(Uri.parse(_endpoint));
+  final ApiClient _api;
 
-    if (response.statusCode == 200) {
-      List<dynamic> data = jsonDecode(response.body);
-      return data.map((t) => Treino.fromJson(t)).toList();
-    } else {
-      throw Exception("Erro ao listar treinos");
-    }
-  }
+  List<Treino> _lista(dynamic dados) => (dados as List)
+      .map((t) => Treino.fromJson(t as Map<String, dynamic>))
+      .toList();
 
-  Future<void> adicionarTreino(Treino treino) async {
-    final response = await http.post(
-      Uri.parse(_endpoint),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(treino.toJson()),
-    );
+  /// Treinos do aluno logado.
+  Future<List<Treino>> meus() async => _lista(await _api.get('/treinos/meus'));
 
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception("Erro ao adicionar treino");
-    }
-  }
+  /// Todos os treinos (colaborador), com filtro opcional por aluno.
+  Future<List<Treino>> listar({int? alunoId}) async => _lista(
+    await _api.get(
+      '/treinos/',
+      query: alunoId == null ? null : {'aluno_id': '$alunoId'},
+    ),
+  );
 
-  Future<void> deletarTreino(int id) async {
-    final response = await http.delete(Uri.parse("$_endpoint$id"));
+  Future<Treino> criar(TreinoForm treino) async => Treino.fromJson(
+    await _api.post('/treinos/', corpo: treino.toJson())
+        as Map<String, dynamic>,
+  );
 
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception("Erro ao deletar treino");
-    }
-  }
+  Future<Treino> atualizar(int id, TreinoForm treino) async => Treino.fromJson(
+    await _api.put('/treinos/$id', corpo: treino.toJson())
+        as Map<String, dynamic>,
+  );
+
+  Future<void> excluir(int id) => _api.delete('/treinos/$id');
 }

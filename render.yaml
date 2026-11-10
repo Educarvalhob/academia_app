@@ -1,0 +1,30 @@
+# Blueprint do Render: cria a API e o PostgreSQL de uma vez.
+# No painel do Render: New > Blueprint > escolha este repositório.
+# Confira os limites do plano gratuito antes: o serviço hiberna sem uso e o
+# banco gratuito tem prazo de validade.
+services:
+  - type: web
+    name: academia-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Popula com as contas de demonstração só na primeira vez (banco vazio).
+    startCommand: python seed.py --se-vazio && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: AMBIENTE
+        value: producao
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: academia-db
+          property: connectionString
+
+databases:
+  - name: academia-db
+    plan: free
+    databaseName: academia

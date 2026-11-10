@@ -1,29 +1,36 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../core/api.dart';
-
-class LoginResponse {
-  final String token;
-  final String tipo;
-
-  LoginResponse({required this.token, required this.tipo});
-}
+import '../core/api_client.dart';
+import '../models/sessao.dart';
+import '../models/usuario.dart';
 
 class AuthService {
-  Future<LoginResponse?> login(String username, String password) async {
-    final response = await http.post(
-      Uri.parse('$apiBaseUrl/auth/login'),
-      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: {'username': username, 'password': password},
-    );
+  AuthService(this._api);
 
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      return LoginResponse(
-        token: data['access_token'],
-        tipo: data['tipo'],
-      );
-    }
-    return null;
+  final ApiClient _api;
+
+  Future<Sessao> login(String email, String senha) async {
+    final dados = await _api.postForm('/auth/login', {
+      'username': email.trim(),
+      'password': senha,
+    });
+    return Sessao.doLogin(dados as Map<String, dynamic>);
+  }
+
+  /// Cadastro público (sempre cria um aluno).
+  Future<Usuario> registrar({
+    required String nome,
+    required String email,
+    required String senha,
+  }) async {
+    final dados = await _api.post(
+      '/auth/registro',
+      corpo: {'nome': nome.trim(), 'email': email.trim(), 'senha': senha},
+    );
+    return Usuario.fromJson(dados as Map<String, dynamic>);
+  }
+
+  /// Confere o token atual e devolve os dados atualizados do usuário.
+  Future<Usuario> usuarioAtual() async {
+    final dados = await _api.get('/auth/me');
+    return Usuario.fromJson(dados as Map<String, dynamic>);
   }
 }

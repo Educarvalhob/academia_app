@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["venv"]
+
+[tool.ruff.lint]
+# Erros, avisos, imports, bugs comuns, modernização e boas práticas do FastAPI.
+select = ["E", "W", "F", "I", "B", "UP", "FAST"]
+# Depends() como padrão de parâmetro é o jeito do FastAPI.
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,35 +1,85 @@
 import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
-import 'screens/home_instrutor_screen.dart';
-import 'screens/usuarios_screen.dart';
-import 'screens/atividades_screen.dart';
-import 'screens/treinos_screen.dart';
-import 'core/theme.dart';
-import 'screens/home_aluno_screen.dart';
-import 'screens/home_instrutor_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const AcademiaApp());
+import 'controllers/auth_controller.dart';
+import 'core/api_client.dart';
+import 'core/app_theme.dart';
+import 'core/config.dart';
+import 'core/formatos.dart';
+import 'screens/app_shell.dart';
+import 'screens/login_screen.dart';
+import 'services/auth_service.dart';
+import 'services/session_store.dart';
+import 'widgets/estados.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Formatos.iniciar();
+  final api = ApiClient(baseUrl: apiBaseUrl);
+  final auth = AuthController(
+    api: api,
+    service: AuthService(api),
+    store: SecureSessionStore(),
+  )..iniciar();
+
+  runApp(AcademiaApp(api: api, auth: auth));
 }
 
 class AcademiaApp extends StatelessWidget {
-  const AcademiaApp({super.key});
+  const AcademiaApp({super.key, required this.api, required this.auth});
+
+  final ApiClient api;
+  final AuthController auth;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Academia App',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      initialRoute: '/login',
-      routes: {
-        '/login': (context) => const LoginScreen(),
-        '/home_aluno': (_) => const HomeAlunoScreen(),
-        '/home_instrutor': (_) => const HomeInstrutorScreen(),
-        '/usuarios': (context) => const UsuariosScreen(),
-        '/atividades': (context) => const AtividadesScreen(),
-        '/treinos': (context) => const TreinosScreen(),
-      },
+    return MultiProvider(
+      providers: [
+        Provider<ApiClient>.value(value: api),
+        ChangeNotifierProvider<AuthController>.value(value: auth),
+      ],
+      child: MaterialApp(
+        title: 'Meu Treino',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.claro,
+        // Textos do Material (calendário, relógio, "Cancelar") em português.
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: const AuthGate(),
+      ),
     );
+  }
+}
+
+/// Decide a primeira tela: carregando, login ou área logada.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  EstadoAuth? _anterior;
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = context.select<AuthController, EstadoAuth>((c) => c.estado);
+
+    // Ao entrar ou sair, fecha telas abertas por cima (ex.: cadastro).
+    if (_anterior != null && _anterior != estado) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).popUntil((rota) => rota.isFirst);
+      });
+    }
+    _anterior = estado;
+
+    return switch (estado) {
+      EstadoAuth.iniciando => const Scaffold(body: CarregandoView()),
+      EstadoAuth.deslogado => const LoginScreen(),
+      EstadoAuth.logado => const AppShell(),
+    };
   }
 }
