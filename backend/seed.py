@@ -6,16 +6,28 @@ Uso (dentro de backend/, com o venv ativo):
 
 ATENÇÃO: sem --se-vazio, apaga todas as tabelas do banco configurado em DATABASE_URL.
 Senha de todas as contas de demonstração: senha123
+
+Só para desenvolvimento: com AMBIENTE=producao o script se recusa a rodar, porque
+cria contas com senha pública (e, sem --se-vazio, apaga o banco). Em produção, crie
+a primeira conta com criar_colaborador.py.
 """
 
+import os
 import sys
-from datetime import datetime, time, timedelta
 
-from sqlalchemy import MetaData
+# Antes de importar o app: em produção, recusa sem tocar no banco.
+if __name__ == "__main__" and os.getenv("AMBIENTE", "").strip().lower() == "producao":
+    print("Recusado: o seed.py não roda com AMBIENTE=producao (contas com senha pública).")
+    print("Crie o primeiro colaborador com: python criar_colaborador.py")
+    sys.exit(1)
 
-from app import models
-from app.database import Base, SessionLocal, engine
-from app.security import hash_password
+from datetime import datetime, time, timedelta  # noqa: E402
+
+from sqlalchemy import MetaData  # noqa: E402
+
+from app import models  # noqa: E402
+from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.security import hash_password  # noqa: E402
 
 SENHA_DEMO = "senha123"
 

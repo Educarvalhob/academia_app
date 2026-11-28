@@ -41,7 +41,7 @@ flutter pub get
 flutter run
 ```
 
-Contas de demonstração (senha `senha123`): `carla@academia.com` (colaborador), `ana@academia.com`, `bruno@academia.com` e `diego@academia.com` (alunos).
+Contas de demonstração, só para uso local (o `seed.py` recusa rodar em produção; lá a primeira conta é criada com `criar_colaborador.py`) (senha `senha123`): `carla@academia.com` (colaborador), `ana@academia.com`, `bruno@academia.com` e `diego@academia.com` (alunos).
 
 ## Instalar no celular
 

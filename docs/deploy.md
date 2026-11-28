@@ -13,9 +13,10 @@ O repositório já tem o [`render.yaml`](../render.yaml), que cria a API e um Po
 3. No painel: **New > Blueprint**, escolha o repositório e confirme. O Render:
    - instala o `requirements.txt` e gera uma `SECRET_KEY` aleatória;
    - liga a API ao PostgreSQL pela `DATABASE_URL` (o código converte `postgres://` sozinho);
-   - na primeira subida, roda `python seed.py --se-vazio`, que cria as contas de demonstração só se o banco estiver vazio;
+   - pede o nome, o e-mail e a senha do **primeiro colaborador** (`COLABORADOR_NOME`, `COLABORADOR_EMAIL` e `COLABORADOR_SENHA`) e, a cada subida, roda `python criar_colaborador.py`, que cria essa conta só se o e-mail ainda não existir. A senha deve ter de 8 a 72 caracteres e não pode ser óbvia (`senha123`, por exemplo, é recusada);
    - sobe com `AMBIENTE=producao`, então a API recusa chave fraca ou CORS aberto.
-4. Abra `https://<seu-servico>.onrender.com/docs` e faça login com `carla@academia.com` / `senha123`.
+4. Abra `https://<seu-servico>.onrender.com/docs` e faça login com o e-mail e a senha que você definiu no passo 3 (em **Authorize**). Se o login falhar, abra os **Logs** do serviço no Render e procure por "Colaborador criado" ou "Colaborador não criado" para ver o motivo.
+   Em produção **não há contas de demonstração**: o `seed.py` recusa rodar com `AMBIENTE=producao`. Para ter alunos, use o cadastro do app ou, como colaborador, `POST /usuarios/`.
 5. Gere o APK apontando para essa URL:
    ```powershell
    .\scripts\gerar-apk.ps1 -ApiUrl https://<seu-servico>.onrender.com
@@ -51,7 +52,8 @@ Cada execução do `gerar-apk.ps1` cria `entrega/<data>/` (fora do git) com:
 
 - [ ] API publicada com `/docs` acessível e banco com dados de demonstração
 - [ ] APK instalado em pelo menos um celular físico e testado fora da rede de casa
-- [ ] Contas de demonstração anotadas: `carla@academia.com` (colaborador) e `ana@academia.com` (aluno), senha `senha123`
+- [ ] Conta de colaborador de produção anotada (e-mail e senha escolhidos no deploy) e pelo menos um aluno criado pelo cadastro do app
+- [ ] Contas de demonstração (`carla@academia.com`, `ana@academia.com`, senha `senha123`) usadas só no ambiente local (caminho B)
 - [x] README na raiz com arquitetura, como rodar e como testar
 - [ ] Cópia local do banco e do APK (`entrega/`), caso a hospedagem esteja fora do ar
 - [ ] Roteiro manual ([`roteiro-teste-manual.md`](roteiro-teste-manual.md)) executado com o APK final
