@@ -12,7 +12,7 @@ services:
     # Cria a primeira conta de colaborador (só se ainda não existir) e sobe a API.
     # O seed.py não roda em produção: ele cria contas com senha pública.
     # Se os dados do colaborador forem inválidos, o motivo aparece nos logs e a API sobe igual.
-    startCommand: python criar_colaborador.py; uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python remover_contas_demo.py; python criar_colaborador.py; uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
