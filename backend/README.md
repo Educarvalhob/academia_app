@@ -61,7 +61,9 @@ O roteiro de teste manual do app fica em [`../docs/roteiro-teste-manual.md`](../
 - CORS fechado por padrão; em produção, liste as origens em `CORS_ORIGINS`.
 - Fora do escopo (corte do plano): limite de tentativas de login.
 
-## Contas de demonstração (criadas pelo `seed.py`)
+## Contas de demonstração (criadas pelo `seed.py`, só em desenvolvimento)
+
+O `seed.py` se recusa a rodar com `AMBIENTE=producao`, porque cria contas com senha pública. Em produção, crie o primeiro colaborador com `python criar_colaborador.py --nome "Maria Silva" --email maria@academia.com` (a senha é pedida sem aparecer na tela) ou pelas variáveis `COLABORADOR_NOME`, `COLABORADOR_EMAIL` e `COLABORADOR_SENHA`, como faz o `render.yaml`.
 
 Senha de todas: `senha123`
 
