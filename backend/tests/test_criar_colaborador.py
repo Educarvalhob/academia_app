@@ -77,3 +77,43 @@ def test_seed_recusa_em_producao(args):
     )
     assert r.returncode == 1
     assert "Recusado" in r.stdout
+
+
+def test_remover_contas_demo_apaga_so_contas_com_senha_publica(client):
+    import remover_contas_demo as rc
+    from app.security import hash_password
+
+    with SessionLocal() as db:
+        carla = models.Usuario(
+            nome="Carla", email="carla@academia.com",
+            senha_hash=hash_password("senha123"), tipo="colaborador",
+        )
+        ana = models.Usuario(
+            nome="Ana", email="ana@academia.com",
+            senha_hash=hash_password("senha123"), tipo="aluno",
+        )
+        # mesmo e-mail do seed, mas senha própria: não pode ser apagada
+        bruno = models.Usuario(
+            nome="Bruno", email="bruno@academia.com",
+            senha_hash=hash_password("senha-propria-1"), tipo="aluno",
+        )
+        real = models.Usuario(
+            nome="Real", email="real@academia.com",
+            senha_hash=hash_password("senha-real-123"), tipo="colaborador",
+        )
+        db.add_all([carla, ana, bruno, real])
+        db.flush()
+        db.add(
+            models.Treino(
+                nome="A", descricao="", aluno=ana, colaborador=carla,
+                exercicios=[models.Exercicio(nome="Supino", series=3, repeticoes="10", descanso="60s", ordem=0)],
+            )
+        )
+        db.commit()
+
+    assert rc.remover() == 2
+    assert sorted(u.email for u in _usuarios()) == ["bruno@academia.com", "real@academia.com"]
+    with SessionLocal() as db:
+        assert db.query(models.Treino).count() == 0
+        assert db.query(models.Exercicio).count() == 0
+    assert rc.remover() == 0

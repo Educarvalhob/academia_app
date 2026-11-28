@@ -13,7 +13,7 @@ O repositório já tem o [`render.yaml`](../render.yaml), que cria a API e um Po
 3. No painel: **New > Blueprint**, escolha o repositório e confirme. O Render:
    - instala o `requirements.txt` e gera uma `SECRET_KEY` aleatória;
    - liga a API ao PostgreSQL pela `DATABASE_URL` (o código converte `postgres://` sozinho);
-   - pede o nome, o e-mail e a senha do **primeiro colaborador** (`COLABORADOR_NOME`, `COLABORADOR_EMAIL` e `COLABORADOR_SENHA`) e, a cada subida, roda `python criar_colaborador.py`, que cria essa conta só se o e-mail ainda não existir. A senha deve ter de 8 a 72 caracteres e não pode ser óbvia (`senha123`, por exemplo, é recusada);
+   - pede o nome, o e-mail e a senha do **primeiro colaborador** (`COLABORADOR_NOME`, `COLABORADOR_EMAIL` e `COLABORADOR_SENHA`) e, a cada subida, roda `python remover_contas_demo.py` (que apaga as contas do `seed.py`, se existirem e ainda tiverem a senha pública) e depois `python criar_colaborador.py`, que cria essa conta só se o e-mail ainda não existir. A senha deve ter de 8 a 72 caracteres e não pode ser óbvia (`senha123`, por exemplo, é recusada);
    - sobe com `AMBIENTE=producao`, então a API recusa chave fraca ou CORS aberto.
 4. Abra `https://<seu-servico>.onrender.com/docs` e faça login com o e-mail e a senha que você definiu no passo 3 (em **Authorize**). Se o login falhar, abra os **Logs** do serviço no Render e procure por "Colaborador criado" ou "Colaborador não criado" para ver o motivo.
    Em produção **não há contas de demonstração**: o `seed.py` recusa rodar com `AMBIENTE=producao`. Para ter alunos, use o cadastro do app ou, como colaborador, `POST /usuarios/`.
