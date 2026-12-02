@@ -2,7 +2,7 @@
 
 Projeto de TCC: app de academia com dois perfis.
 
-- **Aluno:** vê os treinos montados para ele e o calendário de aulas.
+- **Aluno:** vê os treinos montados para ele e o calendário de aulas, e se inscreve nas aulas.
 - **Colaborador:** monta treinos para os alunos e agenda aulas.
 
 | Pasta | O que é |
@@ -54,6 +54,6 @@ Veja [`docs/deploy.md`](docs/deploy.md). Resumo:
 
 ## Testes
 
-- API: `python -m pytest` no `backend/` (11 testes).
-- App: `flutter test` no `frontend/` (33 testes).
+- API: `python -m pytest` no `backend/` (42 testes).
+- App: `flutter test` no `frontend/` (42 testes).
 - Manual: [`docs/roteiro-teste-manual.md`](docs/roteiro-teste-manual.md) (12 passos).

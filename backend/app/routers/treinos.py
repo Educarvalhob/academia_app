@@ -102,18 +102,16 @@ def obter_treino(
 @router.put("/{treino_id}", response_model=schemas.TreinoOut)
 def atualizar_treino(
     treino_id: int,
-    dados: schemas.TreinoCreate,
+    dados: schemas.TreinoUpdate,
     db: DbSession,
     colaborador: Colaborador,
 ):
-    """Substitui o treino inteiro, inclusive a lista de exercícios."""
+    """Substitui nome, descrição e exercícios. O aluno do treino não muda."""
     treino = _buscar_treino(db, treino_id)
     _exige_autor(treino, colaborador)
-    _validar_aluno(db, dados.aluno_id)
 
     treino.nome = dados.nome
     treino.descricao = dados.descricao
-    treino.aluno_id = dados.aluno_id
     treino.exercicios = _montar_exercicios(dados.exercicios)
     db.commit()
     db.expire_all()

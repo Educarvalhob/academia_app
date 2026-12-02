@@ -131,6 +131,8 @@ Future<bool> confirmarExclusao(
   BuildContext context, {
   required String titulo,
   required String mensagem,
+  String textoConfirmar = 'Excluir',
+  String textoVoltar = 'Cancelar',
 }) async {
   final resposta = await showDialog<bool>(
     context: context,
@@ -140,14 +142,14 @@ Future<bool> confirmarExclusao(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
+          child: Text(textoVoltar),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: const Text('Excluir'),
+          child: Text(textoConfirmar),
         ),
       ],
     ),

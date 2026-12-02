@@ -14,7 +14,8 @@ Senha de todas as contas: `senha123`.
 |---|---|---|---|
 | 1 | Na tela de login, entre com `ana@academia.com` e a senha `errada` | Mensagem "E-mail ou senha inválidos." e continua no login | |
 | 2 | Entre com `ana@academia.com` / `senha123` | Abre "Meus Treinos" com "Olá, Ana Souza!" e o "Treino A - Superiores" com 4 exercícios | |
-| 3 | Vá à aba **Calendário** | Aulas a partir de hoje, agrupadas por dia, com horário, local, instrutor e vagas. Sem botões de editar ou excluir | |
+| 3 | Vá à aba **Calendário** | Aulas a partir de hoje, agrupadas por dia, com horário, local, instrutor e vagas disponíveis. Cada aula tem o botão **Inscrever-se**, sem editar ou excluir | |
+| 3a | Na **Yoga Matinal** (14 de 15 vagas), toque em **Inscrever-se** | Aviso de inscrição feita, selo "✓ Inscrito" e "13 vagas disponíveis de 15". Toque em **Cancelar inscrição** e confirme: volta para 14 | |
 | 4 | Feche o app por completo e abra de novo | Entra direto na conta da Ana, sem pedir login | |
 | 5 | Toque em **Sair** e confirme | Volta para o login | |
 | 6 | Toque em "Cadastre-se" e tente senhas diferentes nos dois campos | Mensagem "As senhas não coincidem." | |
@@ -29,4 +30,5 @@ Senha de todas as contas: `senha123`.
 
 - Com o app aberto, desligue a API e puxe a tela para atualizar: aparece o aviso de sem conexão e os dados já carregados continuam na tela.
 - No Swagger (`/docs`), entre como aluno e tente `POST /treinos`: resposta 403.
+- Como colaboradora, crie uma aula com 1 vaga. Inscreva um aluno e, com outro aluno, veja o card "Aula lotada" com o botão travado.
 - Defina `ACCESS_TOKEN_EXPIRE_MINUTES=1` no `.env`, reinicie a API, entre no app e espere 1 minuto: a próxima ação volta para o login com "Sua sessão expirou. Entre novamente."

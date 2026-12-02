@@ -137,7 +137,7 @@ class _LinhaExercicio extends StatelessWidget {
               ],
             ),
           ),
-          if ((ex.descanso ?? '').isNotEmpty)
+          if (ex.descansoSeg != null)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -148,8 +148,8 @@ class _LinhaExercicio extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  ex.descanso!,
-                  semanticsLabel: 'Descanso ${ex.descanso}',
+                  Formatos.descanso(ex.descansoSeg!),
+                  semanticsLabel: 'Descanso de ${ex.descansoSeg} segundos',
                   style: const TextStyle(color: AppTheme.cinzaTexto),
                 ),
               ],

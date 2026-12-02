@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from .models import CategoriaAula
+
 TipoUsuario = Literal["aluno", "colaborador"]
 
 
@@ -54,7 +56,7 @@ class ExercicioIn(Entrada):
     nome: str = Field(min_length=1, max_length=120)
     series: int = Field(ge=1, le=20)
     repeticoes: str = Field(min_length=1, max_length=20, examples=["8-12"])
-    descanso: str | None = Field(default=None, max_length=20, examples=["60s"])
+    descanso_seg: int | None = Field(default=None, ge=0, le=600, examples=[60])
 
 
 class ExercicioOut(Saida):
@@ -62,7 +64,7 @@ class ExercicioOut(Saida):
     nome: str
     series: int
     repeticoes: str
-    descanso: str | None
+    descanso_seg: int | None
     ordem: int
 
 
@@ -70,6 +72,17 @@ class TreinoCreate(Entrada):
     nome: str = Field(min_length=1, max_length=120)
     descricao: str | None = None
     aluno_id: int
+    exercicios: list[ExercicioIn] = Field(default_factory=list)
+
+
+class TreinoUpdate(Entrada):
+    """Edição de treino: o aluno é definido na criação e não muda."""
+
+    # Recusa campos a mais, então enviar aluno_id na edição dá 422.
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    nome: str = Field(min_length=1, max_length=120)
+    descricao: str | None = None
     exercicios: list[ExercicioIn] = Field(default_factory=list)
 
 
@@ -89,7 +102,7 @@ class TreinoOut(Saida):
 class AulaCreate(Entrada):
     nome: str = Field(min_length=1, max_length=120)
     descricao: str | None = None
-    categoria: str = Field(min_length=1, max_length=40, examples=["yoga"])
+    categoria: CategoriaAula = Field(examples=["Yoga"])
     data_hora: datetime = Field(examples=["2026-11-17T18:30:00"])
     duracao_min: int = Field(ge=1, le=600)
     local: str = Field(min_length=1, max_length=120)
@@ -100,10 +113,14 @@ class AulaOut(Saida):
     id: int
     nome: str
     descricao: str | None
-    categoria: str
+    categoria: CategoriaAula
     data_hora: datetime
     duracao_min: int
     local: str
     vagas: int
     instrutor_id: int
     instrutor_nome: str
+    inscritos: int
+    vagas_restantes: int
+    # Se o usuário logado está inscrito (sempre false para colaborador).
+    inscrito: bool = False

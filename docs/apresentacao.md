@@ -32,19 +32,20 @@ Decisões para comentar:
 - **JWT com 60 minutos**, guardado no armazenamento seguro do aparelho. Com o token vencido, o app volta ao login sozinho.
 - **Dois perfis** (aluno e colaborador) checados no servidor, não só escondidos na tela. O cadastro público só cria aluno.
 - **Treino como agregado:** o treino e seus exercícios são salvos e apagados juntos.
+- **Vagas calculadas, não decrementadas:** a aula guarda a capacidade e as vagas restantes saem da contagem de inscrições. Assim cancelar devolve a vaga sem risco de o número sair do lugar, e a disputa pela última vaga é resolvida travando a linha da aula.
 - **Sem Alembic:** corte consciente de escopo; o banco é criado pelo `create_all` e populado pelo `seed.py`.
 
 ## 4. Qualidade (2 min)
 
-- 11 testes automáticos da API (`pytest`) cobrindo login, perfis, regras de treino e aula, e CORS.
-- 33 testes do app (`flutter test`): cliente HTTP, sessão, telas e formulários.
+- 42 testes automáticos da API (`pytest`) cobrindo login, perfis, regras de treino e aula, inscrições e CORS.
+- 42 testes do app (`flutter test`): cliente HTTP, sessão, telas, formulários e inscrição.
 - `ruff` e `flutter analyze` sem avisos.
 - Roteiro manual de 12 passos executado com o APK final.
 - Segurança: bcrypt, segredos fora do código, CORS fechado, travas de produção.
 
 ## 5. Limitações e próximos passos (2 min)
 
-Veja [`conclusao-e-trabalhos-futuros.md`](conclusao-e-trabalhos-futuros.md). Destaques: inscrição em aulas com controle de vagas, notificações, histórico de evolução e limite de tentativas de login.
+Veja [`conclusao-e-trabalhos-futuros.md`](conclusao-e-trabalhos-futuros.md). Destaques: notificações, histórico de evolução e limite de tentativas de login.
 
 ## Perguntas prováveis da banca
 

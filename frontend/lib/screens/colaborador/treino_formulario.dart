@@ -9,7 +9,8 @@ import '../../models/treino.dart';
 import '../../widgets/formularios.dart';
 
 /// Formulário de treino: nome, descrição, aluno e lista de exercícios.
-/// Serve para criar (inicial == null) e para editar.
+/// Serve para criar (inicial == null) e para editar. Na edição o aluno
+/// aparece fixo: ele é escolhido na criação e o treino continua dele.
 class TreinoFormulario extends StatefulWidget {
   const TreinoFormulario({
     super.key,
@@ -99,7 +100,8 @@ class _TreinoFormularioState extends State<TreinoFormulario> {
     final form = TreinoForm(
       nome: _nome.text.trim(),
       descricao: _descricao.text.trim().isEmpty ? null : _descricao.text.trim(),
-      alunoId: _alunoId!,
+      // Na edição o aluno não é enviado: a API mantém o do treino.
+      alunoId: widget.inicial == null ? _alunoId! : null,
       exercicios: [for (final e in _exercicios) e.paraExercicio()],
     );
     try {
@@ -146,10 +148,20 @@ class _TreinoFormularioState extends State<TreinoFormulario> {
             ),
           ),
           const SizedBox(height: 16),
-          _SeletorAluno(
-            valor: _alunoId,
-            aoMudar: (id) => setState(() => _alunoId = id),
-          ),
+          if (widget.inicial == null)
+            _SeletorAluno(
+              valor: _alunoId,
+              aoMudar: (id) => setState(() => _alunoId = id),
+            )
+          else
+            TextFormField(
+              initialValue: widget.inicial!.alunoNome,
+              enabled: false,
+              decoration: const InputDecoration(
+                labelText: 'Aluno',
+                helperText: 'O aluno é definido na criação do treino',
+              ),
+            ),
           const SizedBox(height: 24),
           Row(
             children: [
@@ -247,7 +259,7 @@ class _CamposExercicio {
     String nome = '',
     String series = '3',
     String repeticoes = '',
-    String descanso = '60s',
+    String descanso = '60',
   }) : nome = TextEditingController(text: nome),
        series = TextEditingController(text: series),
        repeticoes = TextEditingController(text: repeticoes),
@@ -257,7 +269,7 @@ class _CamposExercicio {
     nome: e.nome,
     series: '${e.series}',
     repeticoes: e.repeticoes,
-    descanso: e.descanso ?? '',
+    descanso: e.descansoSeg?.toString() ?? '',
   );
 
   final TextEditingController nome;
@@ -269,7 +281,9 @@ class _CamposExercicio {
     nome: nome.text.trim(),
     series: int.parse(series.text.trim()),
     repeticoes: repeticoes.text.trim(),
-    descanso: descanso.text.trim().isEmpty ? null : descanso.text.trim(),
+    descansoSeg: descanso.text.trim().isEmpty
+        ? null
+        : int.parse(descanso.text.trim()),
   );
 
   void dispose() {
@@ -311,10 +325,16 @@ class _LinhaExercicio extends StatelessWidget {
     );
     final descanso = TextFormField(
       controller: campos.descanso,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       decoration: const InputDecoration(
-        labelText: 'Descanso',
-        hintText: 'Ex.: 60s',
+        labelText: 'Descanso (s)',
+        hintText: 'Ex.: 60',
       ),
+      // Opcional: vazio significa sem descanso definido.
+      validator: (v) => (v ?? '').trim().isEmpty
+          ? null
+          : inteiroEntre(v, 0, 600, 'os segundos de descanso'),
     );
 
     return Container(

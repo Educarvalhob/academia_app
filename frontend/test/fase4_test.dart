@@ -74,11 +74,14 @@ class _ApiFalsa {
         'nome': 'Supino',
         'series': 3,
         'repeticoes': '10',
-        'descanso': '60s',
+        'descanso_seg': 60,
         'ordem': 0,
       },
     ],
   };
+
+  /// Corpos recebidos em PUT /treinos/{id}.
+  final corposEdicao = <Map<String, dynamic>>[];
 
   MockClient get cliente => MockClient((req) async {
     final p = req.url.path;
@@ -129,6 +132,17 @@ class _ApiFalsa {
       };
       treinos.insert(0, novo);
       return _json(novo, 201);
+    }
+    if (p.startsWith('/treinos/') && req.method == 'PUT') {
+      final corpo = jsonDecode(req.body) as Map<String, dynamic>;
+      corposEdicao.add(corpo);
+      final i = treinos.indexWhere((t) => '/treinos/${t['id']}' == p);
+      treinos[i] = {
+        ...treinos[i],
+        'nome': corpo['nome'],
+        'descricao': corpo['descricao'],
+      };
+      return _json(treinos[i]);
     }
     if (p.startsWith('/treinos/') && req.method == 'DELETE') {
       if (falharExclusao) return _json({'detail': 'Erro no servidor.'}, 500);
@@ -321,7 +335,27 @@ void main() {
         findsOneWidget,
       );
       expect(find.widgetWithText(TextFormField, 'Supino'), findsOneWidget);
-      expect(find.text('Ana Souza'), findsOneWidget);
+      // O aluno aparece fixo, sem a lista para escolher outro.
+      expect(find.widgetWithText(TextFormField, 'Ana Souza'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+    });
+
+    testWidgets('editar salva sem enviar o aluno', (tester) async {
+      final falsa = _ApiFalsa();
+      await _abrirComoCarla(tester, falsa);
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Treino da Carla'),
+        'Treino editado',
+      );
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+
+      expect(falsa.corposEdicao, hasLength(1));
+      expect(falsa.corposEdicao.single['nome'], 'Treino editado');
+      expect(falsa.corposEdicao.single.containsKey('aluno_id'), isFalse);
     });
 
     testWidgets('calendário abre o formulário de aula com instrutor fixo', (

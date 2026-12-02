@@ -43,7 +43,7 @@ final _treinoJson = {
       'nome': 'Supino reto',
       'series': 4,
       'repeticoes': '8-12',
-      'descanso': '90s',
+      'descanso_seg': 90,
       'ordem': 0,
     },
   ],
@@ -135,6 +135,9 @@ void main() {
       expect(Formatos.duracao(45), '45 min');
       expect(Formatos.duracao(60), '1h');
       expect(Formatos.duracao(90), '1h30');
+      expect(Formatos.descanso(45), '45s');
+      expect(Formatos.descanso(60), '1 min');
+      expect(Formatos.descanso(90), '1 min 30s');
     });
   });
 
@@ -146,9 +149,9 @@ void main() {
         httpClient: _api(
           chamadas: chamadas,
           aulas: [
-            _aula(1, '2026-11-10T07:00:00', 'yoga'),
-            _aula(2, '2026-11-10T18:30:00', 'spinning'),
-            _aula(3, '2026-11-11T19:00:00', 'crossfit'),
+            _aula(1, '2026-11-10T07:00:00', 'Yoga'),
+            _aula(2, '2026-11-10T18:30:00', 'Spinning'),
+            _aula(3, '2026-11-11T19:00:00', 'CrossFit'),
           ],
         ),
       );
@@ -174,7 +177,7 @@ void main() {
       expect(find.text('Criado em 09/11/2026'), findsOneWidget);
       expect(find.text('Por: Carla Mendes'), findsOneWidget);
       expect(find.text('4 séries • 8-12 repetições'), findsOneWidget);
-      expect(find.text('90s'), findsOneWidget);
+      expect(find.text('1 min 30s'), findsOneWidget);
     });
 
     testWidgets('sem treinos mostra o estado vazio', (tester) async {
@@ -187,8 +190,8 @@ void main() {
         tester,
         _api(
           aulas: [
-            _aula(1, '2026-11-10T07:00:00', 'yoga'),
-            _aula(2, '2026-11-11T19:00:00', 'crossfit'),
+            _aula(1, '2026-11-10T07:00:00', 'Yoga'),
+            _aula(2, '2026-11-11T19:00:00', 'CrossFit'),
           ],
         ),
         salva: _ana,
@@ -201,7 +204,7 @@ void main() {
       expect(find.text('Quarta-feira, 11 de novembro'), findsOneWidget);
       expect(find.text('07:00 às 07:45 • 45 min'), findsOneWidget);
       expect(find.text('Yoga'), findsOneWidget);
-      expect(find.text('15 vagas'), findsNWidgets(2));
+      expect(find.text('15 vagas disponíveis de 15'), findsNWidgets(2));
     });
 
     testWidgets('calendário vazio', (tester) async {

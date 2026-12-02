@@ -45,11 +45,20 @@ New-Item -ItemType Directory -Force $destino | Out-Null
 $tipo = if ($ApiUrl.StartsWith("https://")) { "online" } else { "rede-local" }
 Copy-Item (Join-Path $frontend "build\app\outputs\flutter-apk\app-release.apk") `
     (Join-Path $destino "academia-app-$tipo.apk")
-Set-Content -Path (Join-Path $destino "LEIA-ME.txt") -Encoding utf8 -Value @(
+# As contas de demonstração só existem no modo rede local: em produção o
+# seed.py não roda e o colaborador vem das variáveis de ambiente do Render.
+$contas = if ($tipo -eq "online") {
+    @(
+        "Conta: o colaborador definido nas variáveis de ambiente do Render (e-mail e senha não ficam anotados aqui). Alunos podem se cadastrar pelo próprio app.",
+        "As contas de demonstração (senha123) não existem na API publicada; valem só no modo rede local."
+    )
+} else {
+    @("Contas: carla@academia.com (colaborador), ana@academia.com (aluno). Senha: senha123")
+}
+Set-Content -Path (Join-Path $destino "LEIA-ME.txt") -Encoding utf8 -Value (@(
     "APK gerado em $data",
-    "API: $ApiUrl",
-    "Contas: carla@academia.com (colaborador), ana@academia.com (aluno). Senha: senha123"
-)
+    "API: $ApiUrl"
+) + $contas)
 
 $banco = Join-Path $raiz "backend\academia.db"
 if (Test-Path $banco) { Copy-Item $banco (Join-Path $destino "academia.db") }

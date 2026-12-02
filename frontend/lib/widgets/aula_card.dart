@@ -12,7 +12,7 @@ class AulaCard extends StatelessWidget {
 
   final Aula aula;
 
-  /// Botões extras no rodapé (editar/excluir, na fase 4).
+  /// Botões do rodapé: editar/excluir para o instrutor, inscrição para o aluno.
   final Widget? acoes;
 
   @override
@@ -36,6 +36,12 @@ class AulaCard extends StatelessWidget {
                   ),
                 ),
                 BadgeCategoria(categoria: aula.categoria),
+                if (aula.inscrito)
+                  const Etiqueta(
+                    texto: '✓ Inscrito',
+                    fundo: Color(0xFFDCFCE7),
+                    cor: Color(0xFF15803D),
+                  ),
               ],
             ),
             if ((aula.descricao ?? '').isNotEmpty) ...[
@@ -55,14 +61,50 @@ class AulaCard extends StatelessWidget {
             LinhaInfo(icone: Icons.place_outlined, texto: aula.local),
             LinhaInfo(icone: Icons.person_outline, texto: aula.instrutorNome),
             const Divider(height: 24),
-            Text(
-              aula.vagas == 1 ? '1 vaga' : '${aula.vagas} vagas',
-              style: const TextStyle(color: AppTheme.cinzaTexto),
-            ),
+            _Vagas(aula: aula),
             if (acoes != null) ...[const SizedBox(height: 8), acoes!],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Vagas restantes, com destaque quando a aula está lotada ou quase.
+class _Vagas extends StatelessWidget {
+  const _Vagas({required this.aula});
+
+  final Aula aula;
+
+  @override
+  Widget build(BuildContext context) {
+    final String texto;
+    final Color cor;
+    if (aula.lotada) {
+      texto = aula.vagas == 1
+          ? 'Aula lotada • 1 de 1 vaga ocupada'
+          : 'Aula lotada • ${aula.vagas} de ${aula.vagas} vagas ocupadas';
+      cor = const Color(0xFFB91C1C);
+    } else {
+      final restantes = aula.vagasRestantes == 1
+          ? '1 vaga disponível'
+          : '${aula.vagasRestantes} vagas disponíveis';
+      texto = '$restantes de ${aula.vagas}';
+      cor = aula.vagasRestantes <= 3
+          ? const Color(0xFFA16207)
+          : AppTheme.cinzaTexto;
+    }
+    return Row(
+      children: [
+        Icon(Icons.group_outlined, size: 18, color: cor),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            style: TextStyle(color: cor, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ],
     );
   }
 }

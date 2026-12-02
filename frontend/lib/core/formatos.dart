@@ -31,6 +31,14 @@ class Formatos {
     return m == 0 ? '${h}h' : '${h}h${m.toString().padLeft(2, '0')}';
   }
 
+  /// 45s, 1 min, 1 min 30s
+  static String descanso(int segundos) {
+    if (segundos < 60) return '${segundos}s';
+    final m = segundos ~/ 60;
+    final s = segundos % 60;
+    return s == 0 ? '$m min' : '$m min ${s}s';
+  }
+
   /// Só a data (sem horário), para agrupar e filtrar por dia.
   static DateTime soDia(DateTime d) => DateTime(d.year, d.month, d.day);
 

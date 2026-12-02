@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/api_client.dart';
@@ -160,6 +162,35 @@ class AulasController extends ListaController<Aula> {
 
   Future<void> excluir(int id) =>
       excluirOtimista((a) => a.id == id, () => _service.excluir(id));
+
+  /// Aulas com inscrição ou cancelamento em andamento (o botão fica travado).
+  final Set<int> _alterandoInscricao = {};
+
+  bool alterandoInscricao(int id) => _alterandoInscricao.contains(id);
+
+  Future<Aula> inscrever(int id) =>
+      _mudarInscricao(id, () => _service.inscrever(id));
+
+  Future<Aula> cancelarInscricao(int id) =>
+      _mudarInscricao(id, () => _service.cancelarInscricao(id));
+
+  Future<Aula> _mudarInscricao(int id, Future<Aula> Function() chamada) async {
+    _alterandoInscricao.add(id);
+    _avisar();
+    try {
+      final aula = await chamada();
+      _colocarNaLista(aula, semId: id);
+      return aula;
+    } on ApiException catch (e) {
+      // 409: a aula lotou, já começou ou o estado mudou em outro aparelho.
+      // Recarrega para a tela mostrar as vagas de verdade.
+      if (e.status == 409 || e.status == 404) unawaited(carregar());
+      rethrow;
+    } finally {
+      _alterandoInscricao.remove(id);
+      _avisar();
+    }
+  }
 
   /// Insere (ou troca) a aula mantendo a ordem cronológica. Aulas de dias
   /// anteriores a hoje não aparecem no calendário.

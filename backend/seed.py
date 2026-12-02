@@ -55,9 +55,13 @@ def popular() -> None:
         db.add_all([carla, ana, bruno, diego])
         db.flush()
 
-        def ex(nome, series, repeticoes, descanso, ordem):
+        def ex(nome, series, repeticoes, descanso_seg, ordem):
             return models.Exercicio(
-                nome=nome, series=series, repeticoes=repeticoes, descanso=descanso, ordem=ordem
+                nome=nome,
+                series=series,
+                repeticoes=repeticoes,
+                descanso_seg=descanso_seg,
+                ordem=ordem,
             )
 
         db.add_all(
@@ -68,10 +72,10 @@ def popular() -> None:
                     aluno=ana,
                     colaborador=carla,
                     exercicios=[
-                        ex("Supino reto", 4, "8-12", "90s", 0),
-                        ex("Remada curvada", 4, "8-12", "90s", 1),
-                        ex("Desenvolvimento com halteres", 3, "10-12", "60s", 2),
-                        ex("Rosca direta", 3, "12", "45s", 3),
+                        ex("Supino reto", 4, "8-12", 90, 0),
+                        ex("Remada curvada", 4, "8-12", 90, 1),
+                        ex("Desenvolvimento com halteres", 3, "10-12", 60, 2),
+                        ex("Rosca direta", 3, "12", 45, 3),
                     ],
                 ),
                 models.Treino(
@@ -80,10 +84,10 @@ def popular() -> None:
                     aluno=bruno,
                     colaborador=carla,
                     exercicios=[
-                        ex("Agachamento livre", 4, "6-10", "120s", 0),
-                        ex("Leg press", 3, "10-12", "90s", 1),
-                        ex("Cadeira flexora", 3, "12-15", "60s", 2),
-                        ex("Prancha", 3, "45s", "30s", 3),
+                        ex("Agachamento livre", 4, "6-10", 120, 0),
+                        ex("Leg press", 3, "10-12", 90, 1),
+                        ex("Cadeira flexora", 3, "12-15", 60, 2),
+                        ex("Prancha", 3, "45s", 30, 3),
                     ],
                 ),
             ]
@@ -94,42 +98,59 @@ def popular() -> None:
         def quando(dias, hora, minuto=0):
             return datetime.combine(hoje + timedelta(days=dias), time(hora, minuto))
 
+        cat = models.CategoriaAula
         aulas = [
-            ("Yoga Matinal", "Alongamento e respiração.", "yoga", quando(1, 7), 60, "Sala 2", 15),
+            (
+                "Yoga Matinal",
+                "Alongamento e respiração.",
+                cat.YOGA,
+                quando(1, 7),
+                60,
+                "Sala 2",
+                15,
+            ),
             (
                 "Spinning",
                 "Aula de alta intensidade.",
-                "spinning",
+                cat.SPINNING,
                 quando(1, 18, 30),
                 45,
                 "Sala de bikes",
                 20,
             ),
-            ("Crossfit", "WOD do dia.", "crossfit", quando(2, 19), 60, "Box", 12),
-            ("Pilates", "Pilates de solo.", "pilates", quando(3, 9), 50, "Sala 2", 10),
+            ("Crossfit", "WOD do dia.", cat.CROSSFIT, quando(2, 19), 60, "Box", 12),
+            ("Pilates", "Pilates de solo.", cat.PILATES, quando(3, 9), 50, "Sala 2", 10),
             (
                 "Funcional",
                 "Circuito funcional.",
-                "funcional",
+                cat.FUNCIONAL,
                 quando(4, 17),
                 45,
                 "Área externa",
                 18,
             ),
         ]
+        criadas = {
+            n: models.Aula(
+                nome=n,
+                descricao=d,
+                categoria=c,
+                data_hora=dh,
+                duracao_min=dur,
+                local=loc,
+                vagas=v,
+                instrutor=carla,
+            )
+            for n, d, c, dh, dur, loc, v in aulas
+        }
+        db.add_all(criadas.values())
+
+        # Algumas vagas já ocupadas. A Ana fica sem inscrição, para a demonstração.
         db.add_all(
             [
-                models.Aula(
-                    nome=n,
-                    descricao=d,
-                    categoria=c,
-                    data_hora=dh,
-                    duracao_min=dur,
-                    local=loc,
-                    vagas=v,
-                    instrutor=carla,
-                )
-                for n, d, c, dh, dur, loc, v in aulas
+                models.Inscricao(aula=criadas["Yoga Matinal"], aluno_id=bruno.id),
+                models.Inscricao(aula=criadas["Pilates"], aluno_id=bruno.id),
+                models.Inscricao(aula=criadas["Pilates"], aluno_id=diego.id),
             ]
         )
 

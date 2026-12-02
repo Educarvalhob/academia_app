@@ -14,7 +14,8 @@ import '../widgets/layout.dart';
 import 'colaborador/aula_formulario.dart';
 
 /// Aba "Calendário": aulas de hoje em diante, agrupadas por dia.
-/// O aluno só vê; o colaborador também cria, edita e exclui as suas aulas.
+/// O aluno se inscreve e cancela a inscrição; o colaborador cria, edita e
+/// exclui as suas aulas.
 class CalendarioTab extends StatelessWidget {
   const CalendarioTab({super.key});
 
@@ -65,6 +66,40 @@ class CalendarioTab extends StatelessWidget {
     }
   }
 
+  Future<void> _inscrever(BuildContext context, Aula aula) async {
+    try {
+      await context.read<AulasController>().inscrever(aula.id);
+      if (context.mounted) {
+        mostrarAviso(
+          context,
+          'Inscrição feita em "${aula.nome}", '
+          '${Formatos.data(aula.dataHora)} às ${Formatos.hora(aula.dataHora)}.',
+        );
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) mostrarAviso(context, e.mensagem, erro: true);
+    }
+  }
+
+  Future<void> _cancelarInscricao(BuildContext context, Aula aula) async {
+    final ok = await confirmarExclusao(
+      context,
+      titulo: 'Cancelar inscrição?',
+      mensagem:
+          'Você vai sair da aula "${aula.nome}" e a vaga ficará livre '
+          'para outro aluno.',
+      textoConfirmar: 'Cancelar inscrição',
+      textoVoltar: 'Voltar',
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await context.read<AulasController>().cancelarInscricao(aula.id);
+      if (context.mounted) mostrarAviso(context, 'Inscrição cancelada.');
+    } on ApiException catch (e) {
+      if (context.mounted) mostrarAviso(context, e.mensagem, erro: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<AulasController>();
@@ -101,12 +136,20 @@ class CalendarioTab extends StatelessWidget {
                   AulaCard(
                     key: ValueKey(a.id),
                     aula: a,
-                    acoes: colaborador && a.instrutorId == sessao!.usuarioId
-                        ? AcoesItem(
-                            aoEditar: () => _editar(context, a, sessao.nome),
-                            aoExcluir: () => _excluir(context, a),
-                          )
-                        : null,
+                    acoes: colaborador
+                        ? (a.instrutorId == sessao!.usuarioId
+                              ? AcoesItem(
+                                  aoEditar: () =>
+                                      _editar(context, a, sessao.nome),
+                                  aoExcluir: () => _excluir(context, a),
+                                )
+                              : null)
+                        : BotaoInscricao(
+                            aula: a,
+                            ocupado: controller.alterandoInscricao(a.id),
+                            aoInscrever: () => _inscrever(context, a),
+                            aoCancelar: () => _cancelarInscricao(context, a),
+                          ),
                   ),
               ],
             ),
@@ -241,6 +284,64 @@ class _TituloDia extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Botão de inscrição do aluno no card da aula.
+class BotaoInscricao extends StatelessWidget {
+  const BotaoInscricao({
+    super.key,
+    required this.aula,
+    required this.ocupado,
+    required this.aoInscrever,
+    required this.aoCancelar,
+    this.agora,
+  });
+
+  final Aula aula;
+
+  /// Relógio para os testes; por padrão, a hora do aparelho.
+  final DateTime? agora;
+
+  /// Inscrição ou cancelamento em andamento: trava o botão e mostra o giro.
+  final bool ocupado;
+  final VoidCallback aoInscrever;
+  final VoidCallback aoCancelar;
+
+  @override
+  Widget build(BuildContext context) {
+    const tamanho = Size.fromHeight(44);
+    final girando = ocupado
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : null;
+
+    if (aula.inscrito) {
+      return OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: tamanho,
+          foregroundColor: Theme.of(context).colorScheme.error,
+        ),
+        onPressed: ocupado ? null : aoCancelar,
+        icon: girando ?? const Icon(Icons.event_busy_outlined, size: 18),
+        label: const Text('Cancelar inscrição'),
+      );
+    }
+    final comecou = !aula.dataHora.isAfter(agora ?? DateTime.now());
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(minimumSize: tamanho),
+      onPressed: ocupado || aula.lotada || comecou ? null : aoInscrever,
+      icon: girando ?? const Icon(Icons.event_available_outlined, size: 18),
+      label: Text(
+        comecou
+            ? 'Aula já começou'
+            : aula.lotada
+            ? 'Aula lotada'
+            : 'Inscrever-se',
       ),
     );
   }

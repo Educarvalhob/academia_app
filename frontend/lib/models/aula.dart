@@ -10,7 +10,10 @@ class Aula {
     required this.vagas,
     required this.instrutorId,
     required this.instrutorNome,
-  });
+    this.inscritos = 0,
+    int? vagasRestantes,
+    this.inscrito = false,
+  }) : vagasRestantes = vagasRestantes ?? vagas - inscritos;
 
   final int id;
   final String nome;
@@ -23,6 +26,15 @@ class Aula {
   final int instrutorId;
   final String instrutorNome;
 
+  /// Alunos inscritos e vagas que ainda sobram (calculadas pela API).
+  final int inscritos;
+  final int vagasRestantes;
+
+  /// Se o usuário logado está inscrito nesta aula.
+  final bool inscrito;
+
+  bool get lotada => vagasRestantes <= 0;
+
   factory Aula.fromJson(Map<String, dynamic> json) => Aula(
     id: json['id'] as int,
     nome: json['nome'] as String,
@@ -34,6 +46,9 @@ class Aula {
     vagas: json['vagas'] as int,
     instrutorId: json['instrutor_id'] as int,
     instrutorNome: json['instrutor_nome'] as String,
+    inscritos: json['inscritos'] as int? ?? 0,
+    vagasRestantes: json['vagas_restantes'] as int?,
+    inscrito: json['inscrito'] as bool? ?? false,
   );
 }
 

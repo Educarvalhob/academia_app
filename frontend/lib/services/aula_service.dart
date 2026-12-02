@@ -30,4 +30,14 @@ class AulaService {
   );
 
   Future<void> excluir(int id) => _api.delete('/aulas/$id');
+
+  /// Inscreve o aluno logado; a aula volta com as vagas já atualizadas.
+  Future<Aula> inscrever(int id) async => Aula.fromJson(
+    await _api.post('/aulas/$id/inscricao') as Map<String, dynamic>,
+  );
+
+  /// Cancela a inscrição do aluno logado e devolve a vaga.
+  Future<Aula> cancelarInscricao(int id) async => Aula.fromJson(
+    await _api.delete('/aulas/$id/inscricao') as Map<String, dynamic>,
+  );
 }

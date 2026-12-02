@@ -15,7 +15,7 @@ def _treino(aluno_id: int, nome: str = "Treino A") -> dict:
         "descricao": "Peito e tríceps",
         "aluno_id": aluno_id,
         "exercicios": [
-            {"nome": "Supino reto", "series": 4, "repeticoes": "8-10", "descanso": "90s"},
+            {"nome": "Supino reto", "series": 4, "repeticoes": "8-10", "descanso_seg": 90},
             {"nome": "Tríceps corda", "series": 3, "repeticoes": "12"},
         ],
     }
@@ -25,7 +25,7 @@ def _aula(**mudancas) -> dict:
     amanha = (datetime.now() + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
     aula = {
         "nome": "Yoga Flow",
-        "categoria": "yoga",
+        "categoria": "Yoga",
         "data_hora": amanha.isoformat(),
         "duracao_min": 45,
         "local": "Sala 1",
@@ -132,16 +132,30 @@ def test_so_o_autor_edita_ou_exclui_o_treino(client, pessoas):
     ids, h = pessoas
     tid = client.post("/treinos/", json=_treino(ids["ana"]), headers=h["carla"]).json()["id"]
 
-    editado = _treino(ids["bruno"], nome="Treino B")
+    editado = _treino(ids["ana"], nome="Treino B")
+    del editado["aluno_id"]
     assert client.put(f"/treinos/{tid}", json=editado, headers=h["rui"]).status_code == 403
     assert client.delete(f"/treinos/{tid}", headers=h["rui"]).status_code == 403
 
     r = client.put(f"/treinos/{tid}", json=editado, headers=h["carla"])
     assert r.status_code == 200
-    assert r.json()["nome"] == "Treino B" and r.json()["aluno_nome"] == "Bruno"
+    assert r.json()["nome"] == "Treino B" and r.json()["aluno_nome"] == "Ana"
 
     assert client.delete(f"/treinos/{tid}", headers=h["carla"]).status_code == 204
     assert client.get(f"/treinos/{tid}", headers=h["carla"]).status_code == 404
+
+
+def test_edicao_nao_troca_o_aluno_do_treino(client, pessoas):
+    ids, h = pessoas
+    tid = client.post("/treinos/", json=_treino(ids["ana"]), headers=h["carla"]).json()["id"]
+
+    # O aluno é definido na criação: mandar aluno_id na edição é recusado.
+    outro_aluno = _treino(ids["bruno"], nome="Treino B")
+    r = client.put(f"/treinos/{tid}", json=outro_aluno, headers=h["carla"])
+    assert r.status_code == 422
+    treino = client.get(f"/treinos/{tid}", headers=h["carla"]).json()
+    assert treino["nome"] == "Treino A" and treino["aluno_nome"] == "Ana"
+    assert client.get("/treinos/meus", headers=h["bruno"]).json() == []
 
 
 def test_aulas_listadas_por_todos_e_alteradas_so_pelo_instrutor(client, pessoas):
@@ -158,6 +172,29 @@ def test_aulas_listadas_por_todos_e_alteradas_so_pelo_instrutor(client, pessoas)
     assert client.delete(url, headers=h["rui"]).status_code == 403
     assert client.put(url, json=_aula(vagas=5), headers=h["carla"]).json()["vagas"] == 5
     assert client.delete(url, headers=h["carla"]).status_code == 204
+
+
+def test_descanso_e_um_inteiro_de_segundos(client, pessoas):
+    ids, h = pessoas
+    r = client.post("/treinos/", json=_treino(ids["ana"]), headers=h["carla"])
+    assert [e["descanso_seg"] for e in r.json()["exercicios"]] == [90, None]
+
+    for descanso in ("60s", -1, 601):
+        treino = _treino(ids["ana"])
+        treino["exercicios"][0]["descanso_seg"] = descanso
+        r = client.post("/treinos/", json=treino, headers=h["carla"])
+        assert r.status_code == 422, descanso
+
+
+def test_categoria_da_aula_so_aceita_a_enumeracao(client, pessoas):
+    _, h = pessoas
+    r = client.post("/aulas/", json=_aula(categoria="Natação"), headers=h["carla"])
+    assert r.status_code == 201
+    assert r.json()["categoria"] == "Natação"
+
+    for categoria in ("Zumba", "yoga", ""):
+        r = client.post("/aulas/", json=_aula(categoria=categoria), headers=h["carla"])
+        assert r.status_code == 422, categoria
 
 
 def test_filtro_de_datas_das_aulas(client, pessoas):

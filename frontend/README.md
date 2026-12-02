@@ -29,7 +29,7 @@ No celular físico, suba a API com `--host 0.0.0.0` e use o IP do computador.
 
 ```powershell
 flutter analyze
-flutter test        # 33 testes: cliente HTTP, sessão, telas do aluno e do colaborador
+flutter test        # 42 testes: cliente HTTP, sessão, telas do aluno e do colaborador
 ```
 
 ## Organização de `lib/`

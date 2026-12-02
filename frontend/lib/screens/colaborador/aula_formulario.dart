@@ -6,7 +6,8 @@ import '../../core/formatos.dart';
 import '../../models/aula.dart';
 import '../../widgets/formularios.dart';
 
-/// Categorias oferecidas no Figma.
+/// Categorias de aula: os mesmos valores da enumeração CategoriaAula da API,
+/// que recusa qualquer outro.
 const categoriasAula = [
   'Yoga',
   'Spinning',
@@ -70,11 +71,13 @@ class _AulaFormularioState extends State<AulaFormulario> {
     _definirHora(a == null ? null : TimeOfDay.fromDateTime(a.dataHora));
   }
 
-  /// Casa "yoga" com "Yoga". Categoria fora da lista é mantida como está.
-  static String _categoriaDaLista(String valor) => categoriasAula.firstWhere(
-    (c) => c.toLowerCase() == valor.toLowerCase(),
-    orElse: () => valor,
-  );
+  /// Casa "yoga" com "Yoga". Fora da lista, o campo fica vazio para escolher.
+  static String? _categoriaDaLista(String valor) {
+    for (final c in categoriasAula) {
+      if (c.toLowerCase() == valor.toLowerCase()) return c;
+    }
+    return null;
+  }
 
   void _definirData(DateTime? d) {
     _data = d == null ? null : Formatos.soDia(d);
@@ -165,12 +168,6 @@ class _AulaFormularioState extends State<AulaFormulario> {
 
   @override
   Widget build(BuildContext context) {
-    final categorias = [
-      ...categoriasAula,
-      if (_categoria != null && !categoriasAula.contains(_categoria))
-        _categoria!,
-    ];
-
     Widget par(Widget a, Widget b) => LayoutBuilder(
       builder: (context, c) => c.maxWidth >= 480
           ? Row(
@@ -205,7 +202,7 @@ class _AulaFormularioState extends State<AulaFormulario> {
               decoration: const InputDecoration(labelText: 'Categoria *'),
               hint: const Text('Selecione uma categoria'),
               items: [
-                for (final c in categorias)
+                for (final c in categoriasAula)
                   DropdownMenuItem(value: c, child: Text(c)),
               ],
               onChanged: (v) => setState(() => _categoria = v),

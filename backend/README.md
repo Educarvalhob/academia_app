@@ -31,7 +31,7 @@ Documentação interativa: http://127.0.0.1:8000/docs. Use o botão **Authorize*
 
 ```powershell
 pip install -r requirements-dev.txt
-python -m pytest           # 11 testes da API, num banco temporário (não toca no academia.db)
+python -m pytest           # 42 testes da API, num banco temporário (não toca no academia.db)
 python -m ruff check .     # lint
 python -m ruff format .    # formatação
 ```
@@ -47,6 +47,7 @@ Os testes cobrem:
 - treino só para aluno existente;
 - edição e exclusão só pelo autor;
 - as mesmas regras nas aulas;
+- inscrição em aulas: vagas restantes, aula lotada, inscrição repetida e aula que já começou;
 - filtro de datas;
 - CORS.
 
@@ -76,8 +77,8 @@ Senha de todas: `senha123`
 
 - `usuarios`: id, nome, email (único), senha_hash, tipo (`aluno` ou `colaborador`), criado_em
 - `treinos`: id, nome, descricao, aluno_id, colaborador_id, criado_em
-- `exercicios`: id, treino_id, nome, series, repeticoes (texto, ex. "8-12"), descanso (texto), ordem. Removidos junto com o treino.
-- `aulas`: id, nome, descricao, categoria, data_hora, duracao_min, local, vagas, instrutor_id
+- `exercicios`: id, treino_id, nome, series, repeticoes (texto, ex. "8-12"), descanso_seg (inteiro, segundos de descanso), ordem. Removidos junto com o treino.
+- `aulas`: id, nome, descricao, categoria (uma de: Yoga, Spinning, CrossFit, Pilates, Funcional, Natação, Musculação, Dança), data_hora, duracao_min, local, vagas, instrutor_id
 
 Não há migrations (Alembic ficou fora do escopo): o banco é criado com `create_all`. Se o modelo mudar, rode `python seed.py` de novo (apaga e recria tudo).
 
@@ -98,7 +99,18 @@ Não há migrations (Alembic ficou fora do escopo): o banco é criado com `creat
 | `GET /aulas?de=AAAA-MM-DD&ate=AAAA-MM-DD` | sim | sim |
 | `GET /aulas/{id}` | sim | sim |
 | `POST /aulas` | 403 | cria (instrutor = usuário logado) |
-| `PUT /aulas/{id}`, `DELETE /aulas/{id}` | 403 | só as que é instrutor |
+| `PUT /aulas/{id}`, `DELETE /aulas/{id}` | 403 | só as que é instrutor; as vagas não podem ficar abaixo dos inscritos |
+| `POST /aulas/{id}/inscricao` | inscreve a si mesmo | 403 |
+| `DELETE /aulas/{id}/inscricao` | cancela a própria inscrição | 403 |
+
+### Inscrição em aulas
+
+- `vagas` é a capacidade cadastrada pelo instrutor e não muda com as inscrições.
+- Cada aula traz `inscritos`, `vagas_restantes` (capacidade menos inscritos) e `inscrito` (se o usuário logado está inscrito).
+- Inscrever e cancelar devolvem a aula já com as vagas atualizadas.
+- Regras: um aluno se inscreve uma vez por aula; não dá para entrar numa aula lotada nem se inscrever ou cancelar depois que a aula começou (horário de Brasília).
+- No PostgreSQL, a linha da aula fica travada durante a inscrição, então dois alunos disputando a última vaga não passam os dois.
+- Excluir a aula apaga as inscrições dela.
 
 ### Erros
 
@@ -107,8 +119,8 @@ Não há migrations (Alembic ficou fora do escopo): o banco é criado com `creat
 | 401 | sem token, token inválido ou expirado, login errado |
 | 403 | perfil sem permissão, ou alterar treino/aula de outro colaborador |
 | 404 | treino, aula ou aluno não encontrado |
-| 409 | e-mail já cadastrado |
-| 422 | dados inválidos (senha com menos de 6 caracteres, vagas menor que 1, período invertido, etc.) |
+| 409 | e-mail já cadastrado; aula lotada, inscrição repetida ou aula que já começou |
+| 422 | dados inválidos (senha com menos de 6 caracteres, vagas menor que 1 ou menor que os inscritos, período invertido, etc.) |
 
 ### Exemplo: criar treino
 
@@ -119,7 +131,7 @@ POST /treinos
   "descricao": "Superiores",
   "aluno_id": 2,
   "exercicios": [
-    {"nome": "Supino reto", "series": 4, "repeticoes": "8-12", "descanso": "90s"}
+    {"nome": "Supino reto", "series": 4, "repeticoes": "8-12", "descanso_seg": 90}
   ]
 }
 ```

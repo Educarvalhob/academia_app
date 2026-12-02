@@ -224,12 +224,13 @@ void main() {
             'nome': 'Supino',
             'series': 4,
             'repeticoes': '8-12',
-            'descanso': '90s',
+            'descanso_seg': 90,
             'ordem': 0,
           },
         ],
       });
       expect(treino.exercicios.single.repeticoes, '8-12');
+      expect(treino.exercicios.single.descansoSeg, 90);
       expect(treino.colaboradorNome, 'Carla');
     });
 

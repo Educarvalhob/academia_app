@@ -1,11 +1,25 @@
+import enum
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .database import Base
 
 TIPOS_USUARIO = ("aluno", "colaborador")
+
+
+class CategoriaAula(enum.StrEnum):
+    """Categorias de aula aceitas pela API (o valor é o texto guardado e exibido)."""
+
+    YOGA = "Yoga"
+    SPINNING = "Spinning"
+    CROSSFIT = "CrossFit"
+    PILATES = "Pilates"
+    FUNCIONAL = "Funcional"
+    NATACAO = "Natação"
+    MUSCULACAO = "Musculação"
+    DANCA = "Dança"
 
 
 class Usuario(Base):
@@ -68,7 +82,7 @@ class Exercicio(Base):
     nome = Column(String, nullable=False)
     series = Column(Integer, nullable=False)
     repeticoes = Column(String, nullable=False)  # texto, ex.: "8-12"
-    descanso = Column(String, nullable=True)  # texto, ex.: "60s"
+    descanso_seg = Column(Integer, nullable=True)  # segundos de descanso entre as séries
     ordem = Column(Integer, nullable=False, default=0)
 
     treino = relationship("Treino", back_populates="exercicios")
@@ -80,7 +94,18 @@ class Aula(Base):
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String, nullable=False)
     descricao = Column(Text, nullable=True)
-    categoria = Column(String, nullable=False)
+    categoria = Column(
+        # Guardada como texto ("Yoga"), sem tipo ENUM do banco, para não exigir migração
+        # de tipo no PostgreSQL; a lista é validada pela API.
+        Enum(
+            CategoriaAula,
+            native_enum=False,
+            create_constraint=False,
+            length=20,
+            values_callable=lambda e: [c.value for c in e],
+        ),
+        nullable=False,
+    )
     data_hora = Column(DateTime, nullable=False, index=True)
     duracao_min = Column(Integer, nullable=False)
     local = Column(String, nullable=False)
@@ -88,7 +113,37 @@ class Aula(Base):
     instrutor_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False, index=True)
 
     instrutor = relationship("Usuario", back_populates="aulas")
+    inscricoes = relationship(
+        "Inscricao", back_populates="aula", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @property
     def instrutor_nome(self) -> str:
         return self.instrutor.nome
+
+    # As vagas cadastradas não mudam; as restantes saem da contagem de inscrições.
+    @property
+    def inscritos(self) -> int:
+        return len(self.inscricoes)
+
+    @property
+    def vagas_restantes(self) -> int:
+        return max(self.vagas - self.inscritos, 0)
+
+
+class Inscricao(Base):
+    """Aluno inscrito numa aula. Cada aluno se inscreve uma vez por aula."""
+
+    __tablename__ = "inscricoes"
+    __table_args__ = (UniqueConstraint("aula_id", "aluno_id", name="uq_inscricao_aula_aluno"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    aula_id = Column(
+        Integer, ForeignKey("aulas.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    aluno_id = Column(
+        Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    criado_em = Column(DateTime, nullable=False, default=datetime.now)
+
+    aula = relationship("Aula", back_populates="inscricoes")

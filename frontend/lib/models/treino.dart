@@ -4,7 +4,7 @@ class Exercicio {
     required this.nome,
     required this.series,
     required this.repeticoes,
-    this.descanso,
+    this.descansoSeg,
     this.ordem = 0,
   });
 
@@ -12,7 +12,7 @@ class Exercicio {
   final String nome;
   final int series;
   final String repeticoes; // texto, ex.: "8-12"
-  final String? descanso; // texto, ex.: "60s"
+  final int? descansoSeg; // segundos de descanso entre as séries
   final int ordem;
 
   factory Exercicio.fromJson(Map<String, dynamic> json) => Exercicio(
@@ -20,7 +20,7 @@ class Exercicio {
     nome: json['nome'] as String,
     series: json['series'] as int,
     repeticoes: json['repeticoes'] as String,
-    descanso: json['descanso'] as String?,
+    descansoSeg: json['descanso_seg'] as int?,
     ordem: json['ordem'] as int? ?? 0,
   );
 
@@ -29,7 +29,7 @@ class Exercicio {
     'nome': nome,
     'series': series,
     'repeticoes': repeticoes,
-    'descanso': descanso,
+    'descanso_seg': descansoSeg,
   };
 }
 
@@ -72,23 +72,24 @@ class Treino {
 }
 
 /// Dados para criar ou editar um treino (POST/PUT /treinos).
+/// Na edição [alunoId] é nulo: o aluno é definido na criação e não muda.
 class TreinoForm {
   const TreinoForm({
     required this.nome,
     this.descricao,
-    required this.alunoId,
+    this.alunoId,
     required this.exercicios,
   });
 
   final String nome;
   final String? descricao;
-  final int alunoId;
+  final int? alunoId;
   final List<Exercicio> exercicios;
 
   Map<String, dynamic> toJson() => {
     'nome': nome,
     'descricao': descricao,
-    'aluno_id': alunoId,
+    if (alunoId != null) 'aluno_id': alunoId,
     'exercicios': exercicios.map((e) => e.toJson()).toList(),
   };
 }

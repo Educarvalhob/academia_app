@@ -15,7 +15,8 @@ Rascunho para o capítulo final do relatório (seção 10 do plano: "Lista Won't
   - puxar para atualizar;
   - layout em duas colunas a partir de 600 px.
 - **Sessão persistente e segura** (`flutter_secure_storage`), com expiração em 60 minutos.
-- **Testes automáticos** da API (11) e do app (33), e roteiro manual de 12 passos.
+- **Inscrição em aulas:** o aluno se inscreve e cancela pelo calendário; as vagas restantes diminuem e voltam na hora, e a aula lotada trava o botão.
+- **Testes automáticos** da API (42) e do app (42), e roteiro manual de 12 passos.
 - **Formas de rodar:**
   - API pronta para hospedagem (Render + PostgreSQL);
   - APK de release;
@@ -27,7 +28,7 @@ Itens que o plano marcava como "Could" e foram entregues: edição e exclusão d
 
 - **Sem migrations.** Mudanças no modelo exigem recriar o banco com o `seed.py`.
 - **Sem limite de tentativas de login.** Um atacante pode testar senhas em sequência.
-- **Inscrição em aulas não existe.** O número de vagas é informativo; o aluno não reserva lugar.
+- **Colaborador não vê quem se inscreveu.** Ele vê quantas vagas restam, mas não a lista de nomes.
 - **Exclusão de aluno não é tratada no app.** Não há tela de gerenciamento de usuários.
 - **APK assinado com chave de debug.** Serve para instalação direta, não para a Play Store.
 - **Hospedagem gratuita.** O serviço hiberna sem uso e a primeira resposta é lenta.
@@ -37,7 +38,7 @@ Itens que o plano marcava como "Could" e foram entregues: edição e exclusão d
 
 | Item | Por que vale a pena |
 |---|---|
-| Inscrição em aulas com controle de vagas | O Figma já mostra as vagas; é o próximo passo natural do calendário |
+| Lista de inscritos e fila de espera | O colaborador saberia quem vem à aula, e a vaga liberada iria para o próximo da fila |
 | Histórico de treinos concluídos e evolução de carga | Dá ao aluno e ao professor uma visão de progresso |
 | Notificações push (aula amanhã, treino novo) | Reduz a necessidade de abrir o app para conferir |
 | Limite de tentativas de login (ex.: `slowapi`) | Protege contra força bruta |

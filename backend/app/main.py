@@ -3,11 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ORIGEM_LOCAL, CORS_ORIGINS
 from .database import Base, engine
+from .migracoes import atualizar_esquema
 from .routers import aulas, auth, treinos, usuarios
 
-# Sem Alembic (cortado no plano): o banco é criado pelo create_all.
-# Se o modelo mudar, recrie o banco com `python seed.py`.
+# Sem Alembic (cortado no plano): o banco é criado pelo create_all, e as mudanças
+# de modelo em tabelas que já existem são aplicadas por atualizar_esquema.
 Base.metadata.create_all(bind=engine)
+atualizar_esquema(engine)
 
 app = FastAPI(title="Academia API", version="1.0.0")
 
